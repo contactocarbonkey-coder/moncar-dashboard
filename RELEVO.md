@@ -1,32 +1,40 @@
-# RELEVO — MONCAR RMH (página web / catálogo)
-_Actualizado: 2026-10-26 17:33 · Rama: dev_
+# RELEVO — MONCAR RMH (raíz: dashboard + router de proyectos)
+_Actualizado: 2026-12-17 17:31 · Rama: catalogo-juli (repo raíz, igual a dev) · sitio/ en main_
 Backlog completo: C:/Users/franc/Cerebro/wiki/proyectos/moncar-rmh/moncar-rmh-pendientes.md
 
 ## Para arrancar la próxima sesión
-Carpetas de la web ya agrupadas (2026-10-26): `moncar-web/backend-web/` (panel, repo moncar-panel) y
-`moncar-web/pagina-web/` (generador; `sitio/` = repo moncar-rmh-web). Franco definió que el panel sea el
-backend de la web. Lo próximo: conectar el generador con la base del panel (productos, categorías, textos).
+Preguntarle a Franco si pasó Vercel a Pro (la web ya se manda a clientes) y si Juli tiene algún ajuste del catálogo.
+Cotización llaves 2027 sigue esperando que Franco elija proveedor (FENGSU vs WISDOM, ver pendientes).
 
 ## Objetivo de la última sesión
-Rediseñar UX/UI de moncar-rmh.com.ar en una rama, con preview en Vercel, y pasarlo a main — cumplido (v3).
+Web moncar-rmh.com.ar como catálogo solo para mirar, para que Juli la mande a clientes: sin precios ni pedido,
+"Consultar" → WhatsApp de Juli (+54 9 11 6021-1009), sin email — cumplido y publicado.
 
 ## Estado del repo
-- Cambios sin commitear: ninguno
-- Último commit: 1412026 Web v3: 2 productos por fila en el celular con medidas visibles
-- Sitio publicado (`moncar-web/pagina-web/sitio`, repo moncar-rmh-web): main 6246933
+- Rama `catalogo-juli` (repo raíz): mismo commit que `dev` (e9f10a3). `sitio/` (moncar-rmh-web): `main` 0abfd1b, en producción.
+- Sin commitear (de sesiones anteriores, no tocados): `.gitignore`, `CLAUDE.md`, `moncar-web/pagina-web/extraer_imagenes_rmh.py`,
+  `.claude/launch.json`, `MEEG_*.png`, `cotizaciones-llaves-2027/`, `logos/`, `moncar-web/propuesta/`.
+  Nuevo sin commitear: `moncar-web/.claude/launch.json` (servidor `pagina-web` en el puerto 8090 para ver `sitio/` en local).
+- Último commit de código: e9f10a3 Web: modo catálogo para Juli.
 
 ## Decisiones pendientes (Franco)
-- Resuelto: el panel es el backend de la web (falta conectarlo). De dónde salen los precios (ERP) vs el catálogo (panel).
+- Pasar Vercel a Pro (USD 20/mes) ahora que la web se usa con clientes.
+- Qué hacer con los archivos sin commitear de arriba (versionar o ignorar).
 
 ## Comandos útiles
-- Generar: `python moncar-web/pagina-web/generar_sitio_drive.py` → `moncar-web/pagina-web/sitio/index.html` (lee Sheets en vivo).
-- Publicar: desde `moncar-web/pagina-web/sitio`: `git add -A && git commit && git push` (main = producción). Otra rama = preview (pide login de Vercel).
-- Probar local: `python -m http.server 8090 --directory moncar-web/pagina-web/sitio`.
+- Regenerar la web (modo catálogo, default): `python moncar-web/pagina-web/generar_sitio_drive.py`; con precios y carrito: `--con-pedido`.
+  Publicar: desde `moncar-web/pagina-web/sitio/` commit + push a `main` (Vercel publica solo).
+- Ver el sitio en vivo con curl: seguir redirecciones (`curl -sL`), el dominio redirige a `www`.
 
 ## Trampas / no hacer
-- La plantilla de la web vive en el generador (`generar_html`, `_CSS`, `_JS`), no editar `sitio/index.html` a mano: se pisa al regenerar.
-- `sitio/` es repo aparte (moncar-rmh-web); el generador está en el repo raíz (moncar-dashboard, rama dev). Cambiar diseño = commit en los dos.
+- Los relevos de 2026-11 a 2026-12-03 están commiteados en `b2b-login`, no en `dev`: `dev` y `b2b-login` divergen (15 commits).
+- `b2b-login` (web con login) sigue sin publicar: no mezclarla con `main` del sitio sin que Franco lo pida.
+- El preview de Vercel pide login con la cuenta de MONCAR; no se puede ver desde el navegador de Claude.
+- No leer ni mostrar PINes/claves de `.env.local`.
 
 ## Historial
-- 2026-10-26: carpetas de la web agrupadas en moncar-web/ (backend-web + pagina-web); panel definido como backend.
-- 2026-10-26: web v3 (diseño v1 + usabilidad v2) en producción; ramas rediseno / rediseno-web mergeadas.
+- 2026-12-17: web en modo catálogo para Juli (sin precios ni pedido, Consultar → WhatsApp de Juli), publicada en moncar-rmh.com.ar.
+- 2026-12-03: cotizaciones FENGSU y WISDOM TOOL cargadas en PEDIDO LLAVES 2027 + hojas por proveedor y Excel/PDF; fotos 413/505/717.
+- 2026-12-02: Excel + PDF para que FENGSU y WISDOM TOOL coticen PEDIDO LLAVES 2027; 24 RM no encontrados en Wisdom Tool en la Comparación.
+- 2026-12-01 (2): PEDIDO LLAVES 2027 vs orden de compra RMH del ERP (hoja Juli) y códigos de proveedor en Pedido total.
+- 2026-12-01: remitos-app Visitas por vendedor (+ Franco) y Agenda de cobros y recordatorios con ERP 0052, en producción.
