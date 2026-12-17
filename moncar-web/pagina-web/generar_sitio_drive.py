@@ -22,6 +22,16 @@ if sys.stdout.encoding != 'utf-8':
 DIR      = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR  = os.path.join(DIR, 'sitio')
 OUT_PATH = os.path.join(OUT_DIR, 'index.html')
+
+# Modo de la web (decisión de Franco 2026-12-17, pedido de Juli):
+#   True  -> catálogo solo para mirar: sin precios (ni siquiera en el código de la
+#            página), sin carrito ni pedido; los botones de WhatsApp abren directo
+#            el chat de Juli. Es lo que va en producción.
+#   False -> la web con precios, carrito y pedido por WhatsApp/email (lo de antes,
+#            intacto). También se genera con:  python generar_sitio_drive.py --con-pedido
+MODO_CATALOGO = '--con-pedido' not in sys.argv
+WA_CATALOGO     = '5491160211009'        # WhatsApp de Juli
+WA_CATALOGO_TXT = '+54 9 11 6021-1009'
 IMG_DIR  = os.path.join(OUT_DIR, 'imagenes')
 LP_DIM_PATH = os.path.join(os.path.dirname(os.path.dirname(DIR)), 'LP', 'LP 10 CARBONES 01.04.2026.xlsx')
 
@@ -578,6 +588,9 @@ section[id^="sec-"]{scroll-margin-top:calc(var(--head-total) + 8px)}
 .btn-add{width:100%;min-height:40px;margin-top:7px;padding:0 8px;border:0;border-radius:6px;background:var(--orange);color:#fff;font-family:var(--font-head);font-size:14px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
 .btn-add:hover{background:var(--orange2)}
 .card-encart{font-size:12px;font-weight:600;color:var(--green);margin-top:4px}
+.btn-consultar{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--wa)}
+.btn-consultar:hover{background:var(--wa2)}
+.btn-consultar i{font-size:17px}
 .mas{text-align:center;margin-top:26px}
 .mas p{font-size:13px;color:var(--muted);margin-bottom:10px}
 .vacio{padding:44px 24px;text-align:center;background:var(--white);border:1px solid var(--border);border-radius:10px}
@@ -778,6 +791,17 @@ const CONTACTOS = {
 };
 function elegirDestino(localidad){
   return CONTACTOS.FRANCO;
+}
+// Modo catálogo (MODO_CATALOGO en el generador): sin precios ni pedido, y todo
+// WhatsApp va directo al número de Juli, sin formulario.
+const MODO_CATALOGO = __MODO_CATALOGO__;
+const WA_CATALOGO = '__WA_CATALOGO__';
+function abrirWADirecto(msg){
+  window.open('https://wa.me/'+WA_CATALOGO+'?text='+encodeURIComponent(msg), '_blank', 'noopener');
+}
+function consultarProducto(cod){
+  const p = PRODUCTOS.find(x => x.cod === cod);
+  abrirWADirecto(`Hola! Vi en el catálogo de MONCAR RMH el ${p ? tipoProd(p)+' ' : ''}${cod} y quería hacer una consulta.`);
 }
 
 // "Marcas" de la hoja que en realidad son tipos de producto: no se muestran
@@ -1118,10 +1142,11 @@ function cardHTML(r){
       <div class="card-desc">${esc(p.desc)}</div>
       ${dims ? `<div class="card-dims"><i class="fa-solid fa-ruler" aria-hidden="true"></i>${dims}${p.terminal != null ? ' · Term. '+p.terminal : ''}</div>` : ''}
       ${tagMed}
+      ${MODO_CATALOGO ? `<button type="button" class="btn-add btn-consultar" onclick="consultarProducto(${cod})" aria-label="Consultar por ${esc(p.cod)} por WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Consultar</button>` : `
       <div class="card-precio">${fmt(p.precio)}</div>
       <div class="card-qty"><button type="button" aria-label="Restar uno" onclick="cambiarQtyCard(${cod},-1)">−</button><input type="number" inputmode="numeric" min="1" value="1" id="${qid(p.cod)}" aria-label="Cantidad de ${esc(p.cod)}"><button type="button" aria-label="Sumar uno" onclick="cambiarQtyCard(${cod},1)">+</button></div>
       <button type="button" class="btn-add" onclick="agregarAlCarrito(${cod})">Agregar</button>
-      ${enCart ? `<div class="card-encart"><i class="fa-solid fa-check" aria-hidden="true"></i> ${enCart.qty} en el pedido</div>` : ''}
+      ${enCart ? `<div class="card-encart"><i class="fa-solid fa-check" aria-hidden="true"></i> ${enCart.qty} en el pedido</div>` : ''}`}
     </div>
   </article>`;
 }
@@ -1225,7 +1250,10 @@ function mostrarToast(msg){
 let _pedidoTipo = '', _esPedido = false, focusModal = null;
 function pedirPorWA(){ if(!cart.length) return; _pedidoTipo = 'wa'; abrirFormModal(true); }
 function pedirPorEmail(){ if(!cart.length) return; _pedidoTipo = 'email'; abrirFormModal(true); }
-function abrirConsultaWA(){ _pedidoTipo = 'wa'; abrirFormModal(false); }
+function abrirConsultaWA(){
+  if(MODO_CATALOGO){ abrirWADirecto('Hola! Vi el catálogo de MONCAR RMH en la web y quería hacer una consulta.'); return; }
+  _pedidoTipo = 'wa'; abrirFormModal(false);
+}
 function abrirFormModal(esPedido){
   _esPedido = esPedido;
   focusModal = document.activeElement;
@@ -1281,20 +1309,25 @@ function confirmarPedido(ev){
 
 document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
-  if(!$('fmodal').hidden) cerrarFormModal();
-  else if($('cart').classList.contains('open')) cerrarCart();
+  if(!MODO_CATALOGO && !$('fmodal').hidden) cerrarFormModal();
+  else if(!MODO_CATALOGO && $('cart').classList.contains('open')) cerrarCart();
   else if(document.querySelector('.dd.open')) cerrarMenus();
   else cerrarFiltros();
 });
 
-actualizarContador();
-renderCart();
+if(!MODO_CATALOGO){ actualizarContador(); renderCart(); }
 actualizarConteos();
 if(location.hash) aplicarHash(); else { mostrarPagina('inicio'); filtrar(); }
 '''
 
 
-def generar_html(productos):
+def generar_html(productos, catalogo=None):
+    if catalogo is None:
+        catalogo = MODO_CATALOGO
+    if catalogo:
+        # Sin precio ni stock en los datos: si solo se ocultaran, igual se verían
+        # con "ver código fuente".
+        productos = [{k: v for k, v in p.items() if k not in ('precio', 'stock')} for p in productos]
     cat_count = Counter(p['cat'] for p in productos)
     cats_orden = [c for c, _ in sorted(cat_count.items(), key=lambda x: -x[1])]
     # En la portada, "por tipo de máquina" es de carbones: cuenta solo MONCAR
@@ -1379,10 +1412,85 @@ def generar_html(productos):
     productos_json = json.dumps(productos, ensure_ascii=False).replace('</', '<\\/')
     js = (_JS.replace('__PRODUCTOS__', productos_json)
              .replace('__CAT_LABEL__', json.dumps(CAT_LABEL, ensure_ascii=False))
-             .replace('__MARCA_LABEL__', json.dumps(MARCA_LABEL, ensure_ascii=False)))
+             .replace('__MARCA_LABEL__', json.dumps(MARCA_LABEL, ensure_ascii=False))
+             .replace('__MODO_CATALOGO__', 'true' if catalogo else 'false')
+             .replace('__WA_CATALOGO__', WA_CATALOGO))
+    if catalogo:  # el email no se publica en el modo catálogo (decisión de Franco)
+        js = js.replace("const CONTACTO_EMAIL = 'contacto.carbonkey@gmail.com';", "const CONTACTO_EMAIL = '';")
 
     n_prod = len(productos)
     wa_ico = '<i class="fa-brands fa-whatsapp" aria-hidden="true"></i>'
+
+    # Partes que cambian según el modo (catálogo solo vista vs. con pedido)
+    if catalogo:
+        wa_num, wa_txt = WA_CATALOGO, WA_CATALOGO_TXT
+        btn_pedido_nav = ''
+        filtro_precio_attr = ' hidden'
+        orden_precio = ''
+        orden_attr = ' hidden'  # sin precios solo queda "Recomendado"
+        email_nos = ''
+        email_foot = ''
+    else:
+        wa_num, wa_txt = '5491136267009', '+54 9 11 3626-7009'
+        btn_pedido_nav = ('<button type="button" class="btn btn-primary" onclick="abrirCart()" aria-label="Ver mi pedido">'
+                          '<i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span class="hide-sm">Pedido</span>'
+                          '<span class="cart-n">0</span></button>')
+        filtro_precio_attr = ''
+        orden_attr = ''
+        orden_precio = ('<option value="precio-asc">Menor precio</option>\n'
+                        '            <option value="precio-desc">Mayor precio</option>')
+        email_nos = ('<a class="c-row" href="mailto:contacto.carbonkey@gmail.com"><span class="c-ico">'
+                     '<i class="fa-solid fa-envelope" aria-hidden="true"></i></span><span><span class="c-lbl">Email</span>'
+                     '<span class="c-val">contacto.carbonkey@gmail.com</span></span></a>')
+        email_foot = '<a href="mailto:contacto.carbonkey@gmail.com">contacto.carbonkey@gmail.com</a>'
+
+    # Panel del pedido, formulario y barra del celular: solo en el modo con pedido
+    bloque_pedido = '' if catalogo else f'''<!-- PEDIDO (panel lateral) -->
+<div class="ov" id="cart-ov" onclick="cerrarCart()" hidden></div>
+<aside class="drawer" id="cart" aria-label="Mi pedido">
+  <div class="dr-head"><h2>Tu pedido</h2><button type="button" class="x" id="cart-close" onclick="cerrarCart()" aria-label="Cerrar pedido"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+  <div class="dr-items" id="cart-items"></div>
+  <div class="dr-foot" id="dr-foot" hidden>
+    <div class="dr-total"><span>Total estimado</span><strong id="cart-total">$0</strong></div>
+    <p class="dr-note">Precios de lista. Te confirmamos el pedido y el envío por WhatsApp o email.</p>
+    <button type="button" class="btn btn-wa btn-lg" onclick="pedirPorWA()">{wa_ico} Pedir por WhatsApp</button>
+    <button type="button" class="btn btn-line" onclick="pedirPorEmail()"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Pedir por email</button>
+    <button type="button" class="dr-vaciar" onclick="vaciarCart()">Vaciar pedido</button>
+  </div>
+</aside>
+
+<!-- FORMULARIO PEDIDO / CONSULTA -->
+<div class="modal" id="fmodal" role="dialog" aria-modal="true" aria-labelledby="fm-title" hidden onclick="if(event.target===this)cerrarFormModal()">
+  <form class="modal-box" onsubmit="confirmarPedido(event)" novalidate>
+    <h2 id="fm-title">Antes de escribirnos</h2>
+    <p class="modal-sub">Atendemos por zonas: con estos datos te derivamos directo con quien te puede atender.</p>
+    <div class="fg">
+      <label for="f-nombre">Nombre</label>
+      <input type="text" id="f-nombre" class="inp" autocomplete="name" aria-describedby="f-nombre-err">
+      <p class="fg-err" id="f-nombre-err" hidden>Escribí tu nombre.</p>
+    </div>
+    <div class="fg">
+      <label for="f-negocio">Nombre del negocio <span class="opt">(opcional)</span></label>
+      <input type="text" id="f-negocio" class="inp" autocomplete="organization" placeholder="Ferretería, taller, bulonera…">
+    </div>
+    <div class="fg">
+      <label for="f-localidad">Localidad</label>
+      <input type="text" id="f-localidad" class="inp" autocomplete="address-level2" placeholder="Ej: Escobar, Mar del Plata…" aria-describedby="f-localidad-err">
+      <p class="fg-err" id="f-localidad-err" hidden>Escribí tu localidad, así te deriva quien atiende tu zona.</p>
+    </div>
+    <p class="aviso">Usamos estos datos solo para responder tu consulta y derivarte con quien atiende tu zona. No los guardamos en este sitio: viajan en el mensaje que vos enviás. <a href="privacidad.html" target="_blank">Política de privacidad</a></p>
+    <div class="modal-acts">
+      <button type="button" class="btn btn-line" onclick="cerrarFormModal()">Cancelar</button>
+      <button type="submit" class="btn btn-wa" id="fm-btn">{wa_ico} Abrir WhatsApp</button>
+    </div>
+  </form>
+</div>
+
+<!-- Aviso "agregado" + barra de pedido en el celular -->
+<div class="toast" id="toast" role="status" aria-live="polite"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span id="toast-msg"></span><button type="button" onclick="abrirCart()">Ver pedido</button></div>
+<div class="pbar"><div class="pbar-tx"><strong id="pbar-total">$0</strong><span id="pbar-n">0 unidades</span></div><button type="button" class="btn btn-primary" onclick="abrirCart()"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Ver pedido</button></div>
+
+'''
 
     # Menú "Productos": se usa en la barra de la compu y en las pestañas del celular
     def menu_productos():
@@ -1422,7 +1530,7 @@ def generar_html(productos):
     </nav>
     <div class="nav-right">
       <button type="button" class="btn btn-wa-nav" onclick="abrirConsultaWA()" aria-label="Consultar por WhatsApp">{wa_ico}<span class="hide-sm">WhatsApp</span></button>
-      <button type="button" class="btn btn-primary" onclick="abrirCart()" aria-label="Ver mi pedido"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span class="hide-sm">Pedido</span><span class="cart-n">0</span></button>
+      {btn_pedido_nav}
     </div>
   </div>
   <nav class="tabs" aria-label="Secciones">
@@ -1548,7 +1656,7 @@ def generar_html(productos):
           <h2 class="sb-title"><i class="fa-solid fa-tag" aria-hidden="true"></i> Marca de la máquina</h2>
           {filtro_marcas()}
         </div>
-        <div class="sb-section">
+        <div class="sb-section"{filtro_precio_attr}>
           <h2 class="sb-title"><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i> Precio</h2>
           <div class="sb-range">
             <input id="precio-min" class="inp" inputmode="numeric" placeholder="Mín" aria-label="Precio mínimo" oninput="filtrarPronto()">
@@ -1581,11 +1689,10 @@ def generar_html(productos):
       </div>
       <div class="toolbar">
         <p class="res-n" id="results-info" aria-live="polite"></p>
-        <label class="orden"><span>Ordenar:</span>
+        <label class="orden"{orden_attr}><span>Ordenar:</span>
           <select id="orden" class="inp" onchange="filtrar()" aria-label="Ordenar productos">
             <option value="rec">Recomendado</option>
-            <option value="precio-asc">Menor precio</option>
-            <option value="precio-desc">Mayor precio</option>
+            {orden_precio}
           </select>
         </label>
       </div>
@@ -1618,8 +1725,8 @@ def generar_html(productos):
       </div>
       <div class="contact-box">
         <h2>Contacto</h2>
-        <a class="c-row" href="https://wa.me/5491136267009" target="_blank" rel="noopener"><span class="c-ico">{wa_ico}</span><span><span class="c-lbl">WhatsApp</span><span class="c-val">+54 9 11 3626-7009</span></span></a>
-        <a class="c-row" href="mailto:contacto.carbonkey@gmail.com"><span class="c-ico"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span><span><span class="c-lbl">Email</span><span class="c-val">contacto.carbonkey@gmail.com</span></span></a>
+        <a class="c-row" href="https://wa.me/{wa_num}" target="_blank" rel="noopener"><span class="c-ico">{wa_ico}</span><span><span class="c-lbl">WhatsApp</span><span class="c-val">{wa_txt}</span></span></a>
+        {email_nos}
         <button type="button" class="c-row" onclick="irAProductos()"><span class="c-ico"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span><span><span class="c-lbl">Catálogo</span><span class="c-val">{n_prod} productos disponibles</span></span></button>
       </div>
     </div>
@@ -1634,58 +1741,13 @@ def generar_html(productos):
       <div class="fd">Carbones eléctricos MONCAR e interruptores RMH para herramientas. Envíos a todo el país.</div>
     </div>
     <div class="fc"><h3>Navegación</h3><button type="button" onclick="irAInicio()">Inicio</button><button type="button" onclick="irALinea('MONCAR')">Carbones eléctricos</button><button type="button" onclick="irALinea('RMH')">Interruptores eléctricos</button><button type="button" onclick="irANosotros()">Nosotros</button></div>
-    <div class="fc"><h3>Contacto</h3><a href="https://wa.me/5491136267009" target="_blank" rel="noopener">WhatsApp: +54 9 11 3626-7009</a><a href="mailto:contacto.carbonkey@gmail.com">contacto.carbonkey@gmail.com</a></div>
+    <div class="fc"><h3>Contacto</h3><a href="https://wa.me/{wa_num}" target="_blank" rel="noopener">WhatsApp: {wa_txt}</a>{email_foot}</div>
     <div class="fc"><h3>Legal</h3><a href="privacidad.html">Política de privacidad</a><a href="terminos.html">Términos y condiciones</a></div>
   </div>
   <div class="ft">© 2026 MONCAR RMH — Todos los derechos reservados<div class="ft-cred">Ícono de máquina de coser: Caro Asercion, <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>)</div></div>
 </footer>
 
-<!-- PEDIDO (panel lateral) -->
-<div class="ov" id="cart-ov" onclick="cerrarCart()" hidden></div>
-<aside class="drawer" id="cart" aria-label="Mi pedido">
-  <div class="dr-head"><h2>Tu pedido</h2><button type="button" class="x" id="cart-close" onclick="cerrarCart()" aria-label="Cerrar pedido"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
-  <div class="dr-items" id="cart-items"></div>
-  <div class="dr-foot" id="dr-foot" hidden>
-    <div class="dr-total"><span>Total estimado</span><strong id="cart-total">$0</strong></div>
-    <p class="dr-note">Precios de lista. Te confirmamos el pedido y el envío por WhatsApp o email.</p>
-    <button type="button" class="btn btn-wa btn-lg" onclick="pedirPorWA()">{wa_ico} Pedir por WhatsApp</button>
-    <button type="button" class="btn btn-line" onclick="pedirPorEmail()"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Pedir por email</button>
-    <button type="button" class="dr-vaciar" onclick="vaciarCart()">Vaciar pedido</button>
-  </div>
-</aside>
-
-<!-- FORMULARIO PEDIDO / CONSULTA -->
-<div class="modal" id="fmodal" role="dialog" aria-modal="true" aria-labelledby="fm-title" hidden onclick="if(event.target===this)cerrarFormModal()">
-  <form class="modal-box" onsubmit="confirmarPedido(event)" novalidate>
-    <h2 id="fm-title">Antes de escribirnos</h2>
-    <p class="modal-sub">Atendemos por zonas: con estos datos te derivamos directo con quien te puede atender.</p>
-    <div class="fg">
-      <label for="f-nombre">Nombre</label>
-      <input type="text" id="f-nombre" class="inp" autocomplete="name" aria-describedby="f-nombre-err">
-      <p class="fg-err" id="f-nombre-err" hidden>Escribí tu nombre.</p>
-    </div>
-    <div class="fg">
-      <label for="f-negocio">Nombre del negocio <span class="opt">(opcional)</span></label>
-      <input type="text" id="f-negocio" class="inp" autocomplete="organization" placeholder="Ferretería, taller, bulonera…">
-    </div>
-    <div class="fg">
-      <label for="f-localidad">Localidad</label>
-      <input type="text" id="f-localidad" class="inp" autocomplete="address-level2" placeholder="Ej: Escobar, Mar del Plata…" aria-describedby="f-localidad-err">
-      <p class="fg-err" id="f-localidad-err" hidden>Escribí tu localidad, así te deriva quien atiende tu zona.</p>
-    </div>
-    <p class="aviso">Usamos estos datos solo para responder tu consulta y derivarte con quien atiende tu zona. No los guardamos en este sitio: viajan en el mensaje que vos enviás. <a href="privacidad.html" target="_blank">Política de privacidad</a></p>
-    <div class="modal-acts">
-      <button type="button" class="btn btn-line" onclick="cerrarFormModal()">Cancelar</button>
-      <button type="submit" class="btn btn-wa" id="fm-btn">{wa_ico} Abrir WhatsApp</button>
-    </div>
-  </form>
-</div>
-
-<!-- Aviso "agregado" + barra de pedido en el celular -->
-<div class="toast" id="toast" role="status" aria-live="polite"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span id="toast-msg"></span><button type="button" onclick="abrirCart()">Ver pedido</button></div>
-<div class="pbar"><div class="pbar-tx"><strong id="pbar-total">$0</strong><span id="pbar-n">0 unidades</span></div><button type="button" class="btn btn-primary" onclick="abrirCart()"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Ver pedido</button></div>
-
-<script>{js}</script>
+{bloque_pedido}<script>{js}</script>
 </body>
 </html>'''
 
@@ -1713,5 +1775,6 @@ if __name__ == '__main__':
     with open(OUT_PATH, 'w', encoding='utf-8') as f:
         f.write(html)
 
-    print(f"\nSitio generado: {OUT_PATH} ({len(html)//1024} KB)")
-    generar_paginas_legales(OUT_DIR)
+    print(f"\nSitio generado: {OUT_PATH} ({len(html)//1024} KB)"
+          f" — modo {'CATÁLOGO (sin precios ni pedido)' if MODO_CATALOGO else 'CON PEDIDO'}")
+    generar_paginas_legales(OUT_DIR, catalogo=MODO_CATALOGO)

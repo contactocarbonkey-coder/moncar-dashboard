@@ -17,6 +17,25 @@ producto, permite armar un pedido tipo carrito (con selector de cantidad) y lo m
 por WhatsApp o Email para cerrar la venta ahí. Diseño inspirado en la web de Dowen
 Paggio (tipografía Oswald, paleta negro/gris/naranja).
 
+## Modo catálogo (lo que va en producción desde 2026-12-17)
+
+Pedido de Juli: usar la web como **visualizador para mandar a clientes**, sin nada para
+comercializar. El generador tiene un interruptor `MODO_CATALOGO` (arriba de todo en
+`generar_sitio_drive.py`):
+
+- `python generar_sitio_drive.py` → **modo catálogo** (default): sin precios (el precio
+  y el stock ni siquiera van en los datos del HTML), sin carrito, cantidades, "Agregar",
+  botón "Pedido", filtro ni orden por precio, ni formulario. Cada tarjeta tiene
+  **"Consultar"**, que abre el WhatsApp de **Juli (+54 9 11 6021-1009)** con el código
+  del producto; el botón de WhatsApp de arriba y "Consultar por WhatsApp" abren el chat
+  directo, sin formulario. Contacto en Nosotros y pie: solo el WhatsApp de Juli (el email
+  se sacó a pedido de Franco). Privacidad y términos salen en su versión de catálogo
+  (`PRIVACIDAD_CATALOGO` / `TERMINOS_CATALOGO` en `paginas_legales.py`).
+- `python generar_sitio_drive.py --con-pedido` → la web de antes, intacta (precios,
+  carrito, formulario por zona, número de Franco y email). Lo de abajo sobre carrito,
+  formulario y ruteo por zona describe este modo.
+- La versión B2B con login (rama `b2b-login`) sigue aparte, sin publicar.
+
 ## Cómo se genera
 
 ```

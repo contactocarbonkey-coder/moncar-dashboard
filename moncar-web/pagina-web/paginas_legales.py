@@ -12,6 +12,12 @@ ACTUALIZADO = '21 de octubre de 2026'
 EMAIL = 'contacto.carbonkey@gmail.com'
 WHATSAPP = '+54 9 11 3626-7009'
 
+# Modo catálogo (sin precios ni pedido, contacto solo por WhatsApp de Juli):
+# ver MODO_CATALOGO en generar_sitio_drive.py.
+ACTUALIZADO_CATALOGO = '17 de diciembre de 2026'
+WHATSAPP_CATALOGO = '+54 9 11 6021-1009'
+WA_LINK_CATALOGO = 'https://wa.me/5491160211009'
+
 _HEAD = """<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -176,13 +182,88 @@ bajo licencia
 """
 
 
-def generar_paginas_legales(out_dir):
+PRIVACIDAD_CATALOGO = f"""
+<p>En MONCAR RMH respetamos tus datos personales. Esta política explica qué datos
+recibimos a través de este sitio, para qué los usamos y cómo podés ejercer tus
+derechos, de acuerdo con la Ley 25.326 de Protección de Datos Personales.</p>
+
+<h2>Quién es el responsable</h2>
+<p>MONCAR RMH, empresa familiar de venta de carbones eléctricos e interruptores para
+herramientas. Contacto: WhatsApp
+<a href="{WA_LINK_CATALOGO}" target="_blank" rel="noopener">{WHATSAPP_CATALOGO}</a>.</p>
+
+<h2>Qué datos recibimos</h2>
+<p>Este sitio es un catálogo para mirar: <strong>no tiene formularios ni cuentas de
+usuario</strong> y no guarda datos personales en ningún servidor. Si tocás un botón de
+WhatsApp, se abre tu WhatsApp con un mensaje listo, y nos llega solo si vos lo enviás.
+A partir de ahí, lo que nos cuentes queda en la conversación con nuestro equipo y lo
+usamos solo para responderte.</p>
+<p>No vendemos ni cedemos tus datos a terceros, y no te vamos a mandar publicidad sin
+que nos lo pidas.</p>
+
+<h2>Cookies y seguimiento</h2>
+<p>Este sitio <strong>no usa cookies de publicidad ni de análisis</strong> (no usamos
+Google Analytics ni el pixel de Meta). Si en el futuro los incorporamos, te lo vamos a
+pedir antes y vamos a actualizar esta política.</p>
+
+<h2>Servicios de terceros</h2>
+<p>Para funcionar, el sitio usa servicios externos que pueden recibir datos técnicos
+de tu conexión (como la dirección IP), según sus propias políticas:</p>
+<ul>
+<li><strong>Vercel</strong>: aloja el sitio.</li>
+<li><strong>Google Fonts</strong> y <strong>Cloudflare (cdnjs)</strong>: sirven las
+tipografías y los íconos.</li>
+<li><strong>WhatsApp (Meta)</strong>: por donde nos escribís, si elegís hacerlo.</li>
+</ul>
+
+<h2>Tus derechos</h2>
+<p>Podés pedirnos en cualquier momento acceder a tus datos, corregirlos o que los
+borremos (por ejemplo, la conversación que tuviste con nosotros), escribiendo al
+WhatsApp <a href="{WA_LINK_CATALOGO}" target="_blank" rel="noopener">{WHATSAPP_CATALOGO}</a>.
+Respondemos dentro de los plazos de la ley.</p>
+<p>El titular de los datos personales tiene la facultad de ejercer el derecho de
+acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo
+que se acredite un interés legítimo al efecto conforme lo establecido en el artículo
+14, inciso 3 de la Ley Nº 25.326.</p>
+<p>La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control
+de la Ley Nº 25.326, tiene la atribución de atender las denuncias y reclamos que
+interpongan quienes resulten afectados en sus derechos por incumplimiento de las
+normas vigentes en materia de protección de datos personales.</p>
+
+<h2>Cambios</h2>
+<p>Si cambiamos esta política, publicamos la versión nueva en esta página con su fecha
+de actualización.</p>
+"""
+
+# Términos del modo catálogo: igual a TERMINOS, pero sin carrito, precios ni email.
+TERMINOS_CATALOGO = (TERMINOS
+    .replace(f"""escribinos a
+<a href="mailto:{EMAIL}">{EMAIL}</a>.</p>""", f"""escribinos por WhatsApp al
+<a href="{WA_LINK_CATALOGO}" target="_blank" rel="noopener">{WHATSAPP_CATALOGO}</a>.</p>""")
+    .replace("""No se vende ni se cobra online: el carrito sirve
+para armar una consulta que nos mandás por WhatsApp o por correo. El pedido queda
+confirmado recién cuando alguien de nuestro equipo te responde y acuerdan las
+condiciones.</p>""", """Muestra los productos con sus fotos y medidas; no se
+publican precios ni se vende o cobra online. Para consultas, precios y pedidos,
+escribinos por WhatsApp: el pedido queda confirmado recién cuando alguien de nuestro
+equipo te responde y acuerdan las condiciones.</p>""")
+    .replace("""<h2>Precios</h2>
+<p>Los precios publicados son de lista, en pesos argentinos, y pueden cambiar sin
+previo aviso. El precio final, los impuestos que correspondan, los descuentos y la
+forma de pago se informan al confirmar el pedido.</p>""", """<h2>Precios</h2>
+<p>Los precios, los impuestos que correspondan, los descuentos y la forma de pago se
+informan por WhatsApp al consultar o confirmar el pedido.</p>"""))
+assert 'mailto' not in TERMINOS_CATALOGO and 'carrito' not in TERMINOS_CATALOGO
+
+
+def generar_paginas_legales(out_dir, catalogo=False):
     paginas = {
-        'privacidad.html': ('Política de privacidad', PRIVACIDAD),
-        'terminos.html': ('Términos y condiciones', TERMINOS),
+        'privacidad.html': ('Política de privacidad', PRIVACIDAD_CATALOGO if catalogo else PRIVACIDAD),
+        'terminos.html': ('Términos y condiciones', TERMINOS_CATALOGO if catalogo else TERMINOS),
     }
+    actualizado = ACTUALIZADO_CATALOGO if catalogo else ACTUALIZADO
     for archivo, (titulo, cuerpo) in paginas.items():
-        html = _HEAD.format(titulo=titulo, actualizado=ACTUALIZADO) + cuerpo + _FOOT
+        html = _HEAD.format(titulo=titulo, actualizado=actualizado) + cuerpo + _FOOT
         with open(os.path.join(out_dir, archivo), 'w', encoding='utf-8') as f:
             f.write(html)
         print(f"Pagina legal generada: {archivo}")
